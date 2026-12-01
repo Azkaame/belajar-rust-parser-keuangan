@@ -1,0 +1,56 @@
+# Belajar Rust: Parser Transaksi Keuangan
+
+Library Rust kecil untuk mengubah teks bebas menjadi transaksi keuangan.
+Dibuat sebagai proyek belajar Rust dan tidak memakai crate eksternal.
+
+```rust
+use core_parser::parse;
+
+let t = parse("kopi 25rb").unwrap();
+assert_eq!(t.keterangan, "kopi");
+assert_eq!(t.nominal, 25_000);
+```
+
+## Format yang didukung
+
+| Input | Keterangan | Nominal |
+|---|---|---|
+| `kopi 25rb` | kopi | 25.000 |
+| `makan 30k` | makan | 30.000 |
+| `laptop 1jt` | laptop | 1.000.000 |
+| `hp 1,5jt` / `hp 1.5jt` | hp | 1.500.000 |
+| `Rp150.000 transfer ke budi` | transfer ke budi | 150.000 |
+| `pulsa Rp 50.000` / `Rp.50.000 pulsa` | pulsa | 50.000 |
+| `listrik Rp150.000,50` | listrik | 150.000 (sen dibuang) |
+| `beli 2 kopi 50rb` | beli 2 kopi | 50.000 |
+| `parkir 5000` | parkir | 5.000 |
+| `makan siang` | (tidak ada nominal, hasilnya `None`) | |
+
+Akhiran yang dikenali: `k`, `rb`, `ribu` (×1.000) serta `jt`, `juta` (×1.000.000).
+
+## Cara menjalankan
+
+```bash
+# Jalankan semua unit test
+cargo test
+
+# Coba parser secara interaktif
+cargo run --example coba
+```
+
+## Konsep Rust yang dipelajari
+
+- `struct` dan `#[derive(Debug, PartialEq)]`
+- `Option<T>` dan operator `?` untuk keluar lebih awal saat `None`
+- Iterator: `split_whitespace`, `enumerate`, `filter_map`, `find`, `collect`
+- `match` untuk memilih pengali dari akhiran
+- Aritmetika aman dengan `checked_mul` / `checked_add`, supaya angka yang terlalu besar tidak crash
+- Unit test dengan `#[cfg(test)]` dan `assert_eq!`
+- Program contoh di folder `examples/`
+
+## Struktur
+
+```
+src/lib.rs         # struct Transaksi, fn parse, dan unit test
+examples/coba.rs   # program interaktif untuk mencoba parser
+```
