@@ -42,7 +42,10 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
         .collect::<Vec<_>>()
         .join(" ");
 
-    Some(Transaksi { keterangan, nominal })
+    Some(Transaksi {
+        keterangan,
+        nominal,
+    })
 }
 
 /// Apakah kata ini hanya "Rp" / "Rp." / "Rp:" tanpa angka?
