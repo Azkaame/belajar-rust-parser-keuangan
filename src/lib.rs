@@ -9,7 +9,19 @@ pub struct Transaksi {
 ///
 /// Mengembalikan `None` kalau teks tidak mengandung nominal.
 pub fn parse(teks: &str) -> Option<Transaksi> {
-    let kata_kata: Vec<&str> = teks.split_whitespace().collect();
+    // Gabungkan akhiran yang terpisah spasi dengan angka sebelumnya,
+    // supaya "kopi 25 rb" dibaca sama seperti "kopi 25rb".
+    let mut kata_kata: Vec<String> = Vec::new();
+    for kata in teks.split_whitespace() {
+        if let Some(sebelum) = kata_kata.last_mut()
+            && pengali_akhiran(&kata.to_lowercase()).is_some()
+            && sebelum.ends_with(|c: char| c.is_ascii_digit())
+        {
+            sebelum.push_str(kata);
+            continue;
+        }
+        kata_kata.push(kata.to_string());
+    }
 
     // Baca setiap kata sebagai calon nominal: (posisi, nilai, bertanda).
     let calon: Vec<(usize, i64, bool)> = kata_kata
@@ -18,7 +30,7 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
         .filter_map(|(i, kata)| {
             let (nilai, mut bertanda) = parse_nominal(kata)?;
             // "Rp 150.000" (dengan spasi): angka setelah kata "Rp" juga bertanda.
-            if i > 0 && adalah_rp(kata_kata[i - 1]) {
+            if i > 0 && adalah_rp(&kata_kata[i - 1]) {
                 bertanda = true;
             }
             Some((i, nilai, bertanda))
@@ -38,7 +50,7 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
         .iter()
         .enumerate()
         .filter(|(i, kata)| *i != posisi && !adalah_rp(kata))
-        .map(|(_, kata)| *kata)
+        .map(|(_, kata)| kata.as_str())
         .collect::<Vec<_>>()
         .join(" ");
 
@@ -52,6 +64,15 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
 fn adalah_rp(kata: &str) -> bool {
     let kata = kata.to_lowercase();
     kata.trim_end_matches(['.', ':']) == "rp"
+}
+
+/// Pengali untuk akhiran nominal (huruf kecil), misalnya "rb" -> 1.000.
+fn pengali_akhiran(akhiran: &str) -> Option<i64> {
+    match akhiran {
+        "k" | "rb" | "ribu" => Some(1_000),
+        "jt" | "juta" => Some(1_000_000),
+        _ => None,
+    }
 }
 
 /// Membaca satu kata sebagai nominal, misalnya "25rb", "1,5jt", "Rp.150.000".
@@ -78,11 +99,11 @@ fn parse_nominal(kata: &str) -> Option<(i64, bool)> {
         .unwrap_or(kata.len());
     let (bagian_angka, akhiran) = kata.split_at(batas);
 
-    let pengali: i64 = match akhiran {
-        "" => 1,
-        "k" | "rb" | "ribu" => 1_000,
-        "jt" | "juta" => 1_000_000,
-        _ => return None, // akhiran tidak dikenal, berarti bukan nominal
+    // Akhiran tidak dikenal berarti kata ini bukan nominal.
+    let pengali: i64 = if akhiran.is_empty() {
+        1
+    } else {
+        pengali_akhiran(akhiran)?
     };
 
     // Pecah berdasarkan titik/koma: "1.250.000" -> ["1", "250", "000"].
@@ -176,6 +197,13 @@ mod tests {
     #[test]
     fn angka_polos_tetap_terbaca() {
         assert_eq!(parse("parkir 5000"), transaksi("parkir", 5_000));
+    }
+
+    #[test]
+    fn akhiran_terpisah_spasi() {
+        assert_eq!(parse("kopi 25 rb"), transaksi("kopi", 25_000));
+        assert_eq!(parse("makan 30 ribu"), transaksi("makan", 30_000));
+        assert_eq!(parse("gaji 5 jt"), transaksi("gaji", 5_000_000));
     }
 
     #[test]

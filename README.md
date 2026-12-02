@@ -15,7 +15,7 @@ assert_eq!(t.nominal, 25_000);
 
 | Input | Keterangan | Nominal |
 |---|---|---|
-| `kopi 25rb` | kopi | 25.000 |
+| `kopi 25rb` / `kopi 25 rb` | kopi | 25.000 |
 | `makan 30k` | makan | 30.000 |
 | `laptop 1jt` | laptop | 1.000.000 |
 | `hp 1,5jt` / `hp 1.5jt` | hp | 1.500.000 |
