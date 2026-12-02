@@ -14,7 +14,7 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
     let mut kata_kata: Vec<String> = Vec::new();
     for kata in teks.split_whitespace() {
         if let Some(sebelum) = kata_kata.last_mut()
-            && pengali_akhiran(&kata.to_lowercase()).is_some()
+            && pengali_akhiran(buang_tanda_baca_akhir(&kata.to_lowercase())).is_some()
             && sebelum.ends_with(|c: char| c.is_ascii_digit())
         {
             sebelum.push_str(kata);
@@ -66,6 +66,11 @@ fn adalah_rp(kata: &str) -> bool {
     kata.trim_end_matches(['.', ':']) == "rp"
 }
 
+/// Membuang tanda baca di ujung kata, misalnya "25rb." -> "25rb".
+fn buang_tanda_baca_akhir(kata: &str) -> &str {
+    kata.trim_end_matches(['.', ',', '!', '?', ';', ':'])
+}
+
 /// Pengali untuk akhiran nominal (huruf kecil), misalnya "rb" -> 1.000.
 fn pengali_akhiran(akhiran: &str) -> Option<i64> {
     match akhiran {
@@ -81,11 +86,13 @@ fn pengali_akhiran(akhiran: &str) -> Option<i64> {
 /// jelas uang karena memakai "Rp" atau akhiran seperti "rb"/"jt".
 fn parse_nominal(kata: &str) -> Option<(i64, bool)> {
     let kata = kata.to_lowercase();
+    // "kopi 25rb." -> titik di akhir kalimat bukan bagian dari nominal.
+    let kata = buang_tanda_baca_akhir(&kata);
 
     // Buang awalan "rp", juga variasi "rp." dan "rp:".
     let (kata, ada_rp) = match kata.strip_prefix("rp") {
         Some(sisa) => (sisa.trim_start_matches(['.', ':']), true),
-        None => (kata.as_str(), false),
+        None => (kata, false),
     };
 
     // Nominal harus diawali angka.
@@ -204,6 +211,14 @@ mod tests {
         assert_eq!(parse("kopi 25 rb"), transaksi("kopi", 25_000));
         assert_eq!(parse("makan 30 ribu"), transaksi("makan", 30_000));
         assert_eq!(parse("gaji 5 jt"), transaksi("gaji", 5_000_000));
+    }
+
+    #[test]
+    fn tanda_baca_di_akhir_diabaikan() {
+        assert_eq!(parse("kopi 25rb."), transaksi("kopi", 25_000));
+        assert_eq!(parse("kopi 25rb!"), transaksi("kopi", 25_000));
+        assert_eq!(parse("kopi 25 rb."), transaksi("kopi", 25_000));
+        assert_eq!(parse("pulsa Rp50.000,"), transaksi("pulsa", 50_000));
     }
 
     #[test]
