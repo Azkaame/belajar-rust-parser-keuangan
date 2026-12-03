@@ -22,9 +22,9 @@ assert_eq!(t.nominal, 25_000);
 | `Rp150.000 transfer ke budi` | transfer ke budi | 150.000 |
 | `pulsa Rp 50.000` / `Rp.50.000 pulsa` | pulsa | 50.000 |
 | `listrik Rp150.000,50` | listrik | 150.000 (sen dibuang) |
-| `beli 2 kopi 50rb` | beli 2 kopi | 50.000 |
+| `beli 2 kopi 50rb` / `beli 2 kopi 50.000` | beli 2 kopi | 50.000 |
 | `parkir 5000` | parkir | 5.000 |
-| `makan siang` | (tidak ada nominal, hasilnya `None`) | |
+| `makan siang` / `makan 2 orang` | (tidak ada nominal, hasilnya `None`) | |
 
 Akhiran yang dikenali: `k`, `rb`, `ribu` (×1.000) serta `jt`, `juta` (×1.000.000).
 

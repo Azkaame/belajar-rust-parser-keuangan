@@ -5,6 +5,10 @@ pub struct Transaksi {
     pub nominal: i64,
 }
 
+/// Angka polos (tanpa Rp, akhiran, atau pemisah ribuan) di bawah batas ini
+/// dianggap jumlah, bukan nominal.
+const BATAS_ANGKA_POLOS: i64 = 100;
+
 /// Mengubah teks bebas seperti "kopi 25rb" menjadi `Transaksi`.
 ///
 /// Mengembalikan `None` kalau teks tidak mengandung nominal.
@@ -32,6 +36,11 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
             // "Rp 150.000" (dengan spasi): angka setelah kata "Rp" juga bertanda.
             if i > 0 && adalah_rp(&kata_kata[i - 1]) {
                 bertanda = true;
+            }
+            // Angka polos yang kecil ("makan 2 orang") lebih mungkin jumlah
+            // barang/orang daripada uang, karena tidak ada harga di bawah Rp100.
+            if !bertanda && nilai < BATAS_ANGKA_POLOS {
+                return None;
             }
             Some((i, nilai, bertanda))
         })
@@ -136,7 +145,10 @@ fn parse_nominal(kata: &str) -> Option<(i64, bool)> {
         nilai = nilai.checked_add(pecahan.checked_mul(pengali)? / pembagi)?;
     }
 
-    Some((nilai, ada_rp || pengali > 1))
+    // Pemisah ribuan ("50.000") juga tanda jelas bahwa angka itu uang.
+    let ada_pemisah_ribuan = kelompok.len() > 1;
+
+    Some((nilai, ada_rp || pengali > 1 || ada_pemisah_ribuan))
 }
 
 #[cfg(test)]
@@ -219,6 +231,29 @@ mod tests {
         assert_eq!(parse("kopi 25rb!"), transaksi("kopi", 25_000));
         assert_eq!(parse("kopi 25 rb."), transaksi("kopi", 25_000));
         assert_eq!(parse("pulsa Rp50.000,"), transaksi("pulsa", 50_000));
+    }
+
+    #[test]
+    fn angka_ribuan_dengan_titik_lebih_diutamakan() {
+        assert_eq!(
+            parse("beli 2 kopi 50.000"),
+            transaksi("beli 2 kopi", 50_000)
+        );
+        assert_eq!(
+            parse("beli 100 lembar 50.000"),
+            transaksi("beli 100 lembar", 50_000)
+        );
+    }
+
+    #[test]
+    fn angka_polos_kecil_bukan_nominal() {
+        assert_eq!(parse("makan 2 orang"), None);
+        assert_eq!(
+            parse("beli 3 porsi 45000"),
+            transaksi("beli 3 porsi", 45_000)
+        );
+        // Kalau memakai Rp, angka kecil tetap dianggap uang.
+        assert_eq!(parse("tip Rp 50"), transaksi("tip", 50));
     }
 
     #[test]
