@@ -9,6 +9,9 @@ pub struct Transaksi {
 /// dianggap jumlah, bukan nominal.
 const BATAS_ANGKA_POLOS: i64 = 100;
 
+/// Keterangan yang dipakai kalau teks hanya berisi nominal, misalnya "25rb".
+const KETERANGAN_DEFAULT: &str = "lainnya";
+
 /// Mengubah teks bebas seperti "kopi 25rb" menjadi `Transaksi`.
 ///
 /// Mengembalikan `None` kalau teks tidak mengandung nominal.
@@ -55,13 +58,16 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
         .copied()?;
 
     // Sisa kata (selain nominal dan "Rp" yang berdiri sendiri) jadi keterangan.
-    let keterangan = kata_kata
+    let mut keterangan = kata_kata
         .iter()
         .enumerate()
         .filter(|(i, kata)| *i != posisi && !adalah_rp(kata))
         .map(|(_, kata)| kata.as_str())
         .collect::<Vec<_>>()
         .join(" ");
+    if keterangan.is_empty() {
+        keterangan = KETERANGAN_DEFAULT.to_string();
+    }
 
     Some(Transaksi {
         keterangan,
@@ -254,6 +260,11 @@ mod tests {
         );
         // Kalau memakai Rp, angka kecil tetap dianggap uang.
         assert_eq!(parse("tip Rp 50"), transaksi("tip", 50));
+    }
+
+    #[test]
+    fn tanpa_keterangan_jadi_lainnya() {
+        assert_eq!(parse("25rb"), transaksi("lainnya", 25_000));
     }
 
     #[test]
