@@ -179,6 +179,13 @@ mod tests {
     }
 
     #[test]
+    fn variasi_akhiran_k() {
+        assert_eq!(parse("kopi 25k"), transaksi("kopi", 25_000));
+        assert_eq!(parse("kopi 25K"), transaksi("kopi", 25_000));
+        assert_eq!(parse("kopi 25 k"), transaksi("kopi", 25_000));
+    }
+
+    #[test]
     fn jutaan_dengan_jt() {
         assert_eq!(parse("laptop 1jt"), transaksi("laptop", 1_000_000));
     }
