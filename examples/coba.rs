@@ -23,7 +23,10 @@ fn main() {
         }
 
         match parse(baris) {
-            Some(t) => println!("  keterangan: {:?}, nominal: Rp{}", t.keterangan, t.nominal),
+            Some(t) => println!(
+                "  keterangan: {:?}, jumlah: Rp{}, kategori: {:?}, jenis: {:?}",
+                t.keterangan, t.jumlah, t.kategori, t.jenis
+            ),
             None => println!("  (tidak ada nominal)"),
         }
     }

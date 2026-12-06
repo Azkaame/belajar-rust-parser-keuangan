@@ -4,11 +4,12 @@ Library Rust kecil untuk mengubah teks bebas menjadi transaksi keuangan.
 Dibuat sebagai proyek belajar Rust dan tidak memakai crate eksternal.
 
 ```rust
-use core_parser::parse;
+use core_parser::{parse, Jenis};
 
 let t = parse("kopi 25rb").unwrap();
 assert_eq!(t.keterangan, "kopi");
-assert_eq!(t.nominal, 25_000);
+assert_eq!(t.jumlah, 25_000);
+assert_eq!(t.jenis, Jenis::Pengeluaran);
 ```
 
 ## Format yang didukung
@@ -52,6 +53,7 @@ cargo run --example coba
 ## Struktur
 
 ```
-src/lib.rs         # struct Transaksi, fn parse, dan unit test
+src/lib.rs         # fn parse dan unit test
+src/transaksi.rs   # struct Transaksi dan enum Jenis
 examples/coba.rs   # program interaktif untuk mencoba parser
 ```
