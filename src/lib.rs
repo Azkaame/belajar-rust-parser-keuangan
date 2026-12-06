@@ -1,9 +1,6 @@
-/// Satu transaksi hasil parsing dari teks bebas.
-#[derive(Debug, PartialEq)]
-pub struct Transaksi {
-    pub keterangan: String,
-    pub nominal: i64,
-}
+mod transaksi;
+
+pub use transaksi::{Jenis, Transaksi};
 
 /// Angka polos (tanpa Rp, akhiran, atau pemisah ribuan) di bawah batas ini
 /// dianggap jumlah, bukan nominal.
@@ -69,10 +66,9 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
         keterangan = KETERANGAN_DEFAULT.to_string();
     }
 
-    Some(Transaksi {
-        keterangan,
-        nominal,
-    })
+    // Parser belum bisa membaca tanggal, kategori, atau pemasukan,
+    // jadi untuk sekarang semuanya dianggap pengeluaran.
+    Some(Transaksi::pengeluaran(&keterangan, nominal))
 }
 
 /// Apakah kata ini hanya "Rp" / "Rp." / "Rp:" tanpa angka?
@@ -161,11 +157,8 @@ fn parse_nominal(kata: &str) -> Option<(i64, bool)> {
 mod tests {
     use super::*;
 
-    fn transaksi(keterangan: &str, nominal: i64) -> Option<Transaksi> {
-        Some(Transaksi {
-            keterangan: keterangan.to_string(),
-            nominal,
-        })
+    fn transaksi(keterangan: &str, jumlah: i64) -> Option<Transaksi> {
+        Some(Transaksi::pengeluaran(keterangan, jumlah))
     }
 
     #[test]
