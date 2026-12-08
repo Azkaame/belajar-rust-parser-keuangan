@@ -13,6 +13,13 @@ jobs:
 
       - name: Pasang Rust (stable)
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
       - name: Jalankan cargo test
         run: cargo test --all-targets
+
+      # Peringatan Clippy dianggap error supaya kode kurang idiomatis
+      # tidak lolos ke main.
+      - name: Jalankan cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
