@@ -1,5 +1,7 @@
+mod rupiah;
 mod transaksi;
 
+pub use rupiah::format_rupiah;
 pub use transaksi::{Jenis, Transaksi};
 
 /// Angka polos (tanpa Rp, akhiran, atau pemisah ribuan) di bawah batas ini
