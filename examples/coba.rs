@@ -1,7 +1,7 @@
 //! Program kecil untuk mencoba parser secara langsung.
 //! Jalankan dengan: cargo run --example coba
 
-use core_parser::parse;
+use core_parser::{format_rupiah, parse};
 use std::io::{self, BufRead, Write};
 
 fn main() {
@@ -24,8 +24,11 @@ fn main() {
 
         match parse(baris) {
             Some(t) => println!(
-                "  keterangan: {:?}, jumlah: Rp{}, kategori: {:?}, jenis: {:?}",
-                t.keterangan, t.jumlah, t.kategori, t.jenis
+                "  keterangan: {:?}, jumlah: {}, kategori: {:?}, jenis: {:?}",
+                t.keterangan,
+                format_rupiah(t.jumlah),
+                t.kategori,
+                t.jenis
             ),
             None => println!("  (tidak ada nominal)"),
         }
