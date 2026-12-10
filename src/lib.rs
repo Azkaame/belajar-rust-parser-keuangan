@@ -1,6 +1,8 @@
+mod penyimpanan;
 mod rupiah;
 mod transaksi;
 
+pub use penyimpanan::{muat, simpan};
 pub use rupiah::format_rupiah;
 pub use transaksi::{Jenis, Transaksi};
 

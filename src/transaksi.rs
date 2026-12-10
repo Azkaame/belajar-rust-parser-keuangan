@@ -1,10 +1,12 @@
 //! Model data untuk satu transaksi keuangan.
 
+use serde::{Deserialize, Serialize};
+
 /// Kategori yang dipakai kalau belum diketahui.
 pub const KATEGORI_DEFAULT: &str = "lainnya";
 
 /// Arah uang: masuk atau keluar.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Jenis {
     Pemasukan,
     Pengeluaran,
@@ -14,7 +16,7 @@ pub enum Jenis {
 ///
 /// `jumlah` disimpan dalam rupiah sebagai `i64`, bukan `f64`, supaya tidak
 /// ada galat pembulatan seperti 0.1 + 0.2 != 0.3.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Transaksi {
     /// Tanggal dalam format "YYYY-MM-DD", atau `None` kalau tidak disebut.
     pub tanggal: Option<String>,
