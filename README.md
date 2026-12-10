@@ -1,7 +1,7 @@
 # Belajar Rust: Parser Transaksi Keuangan
 
 Library Rust kecil untuk mengubah teks bebas menjadi transaksi keuangan.
-Dibuat sebagai proyek belajar Rust dan tidak memakai crate eksternal.
+Dibuat sebagai proyek belajar Rust. Crate eksternal hanya `serde` dan `serde_json`, untuk menyimpan transaksi sebagai JSON.
 
 ```rust
 use core_parser::{parse, Jenis};
@@ -55,5 +55,7 @@ cargo run --example coba
 ```
 src/lib.rs         # fn parse dan unit test
 src/transaksi.rs   # struct Transaksi dan enum Jenis
+src/penyimpanan.rs # fn simpan dan fn muat (file JSON)
+src/rupiah.rs      # fn format_rupiah
 examples/coba.rs   # program interaktif untuk mencoba parser
 ```
