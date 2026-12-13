@@ -1,7 +1,9 @@
+mod laporan;
 mod penyimpanan;
 mod rupiah;
 mod transaksi;
 
+pub use laporan::total_bulan;
 pub use penyimpanan::{muat, simpan};
 pub use rupiah::format_rupiah;
 pub use transaksi::{Jenis, Transaksi};

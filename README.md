@@ -55,6 +55,7 @@ cargo run --example coba
 ```
 src/lib.rs         # fn parse dan unit test
 src/transaksi.rs   # struct Transaksi dan enum Jenis
+src/laporan.rs     # fn total_bulan
 src/penyimpanan.rs # fn simpan dan fn muat (file JSON)
 src/rupiah.rs      # fn format_rupiah
 examples/coba.rs   # program interaktif untuk mencoba parser
