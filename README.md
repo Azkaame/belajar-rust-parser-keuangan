@@ -38,6 +38,9 @@ cargo test
 
 # Coba parser secara interaktif
 cargo run --example coba
+
+# Coba satu kalimat langsung dari terminal
+cargo run -- "kopi 25rb"
 ```
 
 ## Konsep Rust yang dipelajari
@@ -54,6 +57,7 @@ cargo run --example coba
 
 ```
 src/lib.rs         # fn parse dan unit test
+src/main.rs        # CLI: cargo run -- "kopi 25rb"
 src/transaksi.rs   # struct Transaksi dan enum Jenis
 src/laporan.rs     # fn total_bulan
 src/penyimpanan.rs # fn simpan dan fn muat (file JSON)
