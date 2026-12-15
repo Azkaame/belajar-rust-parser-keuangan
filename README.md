@@ -59,6 +59,7 @@ cargo run -- "kopi 25rb"
 src/lib.rs         # fn parse dan unit test
 src/main.rs        # CLI: cargo run -- "kopi 25rb"
 src/transaksi.rs   # struct Transaksi dan enum Jenis
+src/kategori.rs    # fn tebak_kategori
 src/laporan.rs     # fn total_bulan
 src/penyimpanan.rs # fn simpan dan fn muat (file JSON)
 src/rupiah.rs      # fn format_rupiah
