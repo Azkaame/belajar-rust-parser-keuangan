@@ -1,8 +1,10 @@
+mod kategori;
 mod laporan;
 mod penyimpanan;
 mod rupiah;
 mod transaksi;
 
+pub use kategori::tebak_kategori;
 pub use laporan::total_bulan;
 pub use penyimpanan::{muat, simpan};
 pub use rupiah::format_rupiah;
@@ -72,9 +74,11 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
         keterangan = KETERANGAN_DEFAULT.to_string();
     }
 
-    // Parser belum bisa membaca tanggal, kategori, atau pemasukan,
+    // Parser belum bisa membaca tanggal atau pemasukan,
     // jadi untuk sekarang semuanya dianggap pengeluaran.
-    Some(Transaksi::pengeluaran(&keterangan, nominal))
+    let mut transaksi = Transaksi::pengeluaran(&keterangan, nominal);
+    transaksi.kategori = tebak_kategori(&keterangan);
+    Some(transaksi)
 }
 
 /// Apakah kata ini hanya "Rp" / "Rp." / "Rp:" tanpa angka?
@@ -164,7 +168,9 @@ mod tests {
     use super::*;
 
     fn transaksi(keterangan: &str, jumlah: i64) -> Option<Transaksi> {
-        Some(Transaksi::pengeluaran(keterangan, jumlah))
+        let mut t = Transaksi::pengeluaran(keterangan, jumlah);
+        t.kategori = tebak_kategori(keterangan);
+        Some(t)
     }
 
     #[test]
