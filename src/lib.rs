@@ -5,7 +5,7 @@ mod rupiah;
 mod transaksi;
 
 pub use kategori::tebak_kategori;
-pub use laporan::total_bulan;
+pub use laporan::{tabel, total_bulan, urut_terbaru};
 pub use penyimpanan::{muat, simpan};
 pub use rupiah::format_rupiah;
 pub use transaksi::{Jenis, Transaksi};
