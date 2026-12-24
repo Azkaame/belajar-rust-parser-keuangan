@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use crate::Transaksi;
+use crate::{Transaksi, parse};
 
 /// Menyimpan semua transaksi ke `path` sebagai JSON yang mudah dibaca.
 ///
@@ -20,6 +20,29 @@ pub fn simpan(daftar: &[Transaksi], path: impl AsRef<Path>) -> io::Result<()> {
 pub fn muat(path: impl AsRef<Path>) -> io::Result<Vec<Transaksi>> {
     let json = fs::read_to_string(path)?;
     Ok(serde_json::from_str(&json)?)
+}
+
+/// Seperti [`muat`], tapi file yang belum ada dianggap daftar kosong.
+pub fn muat_atau_kosong(path: impl AsRef<Path>) -> io::Result<Vec<Transaksi>> {
+    match muat(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        hasil => hasil,
+    }
+}
+
+/// Mem-parse `teks` (termasuk menebak kategori), lalu menambahkannya ke file
+/// JSON di `path`. File dibuat kalau belum ada.
+///
+/// Mengembalikan `Ok(None)` tanpa menyentuh file kalau teks tidak berisi
+/// nominal. Kalau isi file rusak, hasilnya error dan file tidak ditimpa.
+pub fn tambah(teks: &str, path: impl AsRef<Path>) -> io::Result<Option<Transaksi>> {
+    let Some(transaksi) = parse(teks) else {
+        return Ok(None);
+    };
+    let mut daftar = muat_atau_kosong(&path)?;
+    daftar.push(transaksi.clone());
+    simpan(&daftar, &path)?;
+    Ok(Some(transaksi))
 }
 
 #[cfg(test)]
