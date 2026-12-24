@@ -1,33 +1,109 @@
-//! Mencoba parser dari terminal:
+//! Mencatat dan melihat transaksi dari terminal:
 //!
-//! - `cargo run -- "kopi 25rb"` membaca satu kalimat transaksi.
+//! - `cargo run -- tambah "kopi 25rb"` mencatat transaksi ke `transaksi.json`.
 //! - `cargo run -- list [file.json]` menampilkan semua transaksi, terbaru dulu.
+//! - `cargo run -- "kopi 25rb"` hanya membaca kalimat, tanpa menyimpan.
 
-use std::io::ErrorKind;
 use std::process::exit;
 
-use core_parser::{format_rupiah, muat, parse, tabel, urut_terbaru};
+use core_parser::{Jenis, format_rupiah, muat_atau_kosong, parse, tabel, tambah, urut_terbaru};
 
-/// File yang dibaca `list` kalau tidak ada path lain.
+/// File transaksi kalau tidak ada path lain.
 const FILE_BAWAAN: &str = "transaksi.json";
+
+/// Perintah yang diminta lewat argumen.
+#[derive(Debug, PartialEq)]
+enum Perintah {
+    /// Mencatat teks ini ke file.
+    Tambah(String),
+    /// Menampilkan isi file ini.
+    List(String),
+    /// Membaca teks ini tanpa menyimpan.
+    Coba(String),
+    /// Argumen kosong atau kurang.
+    Bantuan,
+}
+
+/// Menerjemahkan argumen (tanpa nama program) menjadi [`Perintah`].
+fn baca_argumen(args: &[&str]) -> Perintah {
+    let (perintah, teks): (fn(String) -> Perintah, String) = match args {
+        ["list"] => return Perintah::List(FILE_BAWAAN.to_string()),
+        ["list", path, ..] => return Perintah::List(path.to_string()),
+        ["tambah", sisa @ ..] => (Perintah::Tambah, sisa.join(" ")),
+        _ => (Perintah::Coba, args.join(" ")),
+    };
+    if teks.trim().is_empty() {
+        return Perintah::Bantuan;
+    }
+    perintah(teks)
+}
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
 
-    if args.first().map(String::as_str) == Some("list") {
-        list(args.get(1).map_or(FILE_BAWAAN, String::as_str));
+    match baca_argumen(&args) {
+        Perintah::Tambah(teks) => jalankan_tambah(&teks, FILE_BAWAAN),
+        Perintah::List(path) => jalankan_list(&path),
+        Perintah::Coba(teks) => jalankan_coba(&teks),
+        Perintah::Bantuan => {
+            eprintln!("Pemakaian:");
+            eprintln!("  cargo run -- tambah \"kopi 25rb\"");
+            eprintln!("  cargo run -- list [{FILE_BAWAAN}]");
+            eprintln!("  cargo run -- \"kopi 25rb\"");
+            exit(2);
+        }
+    }
+}
+
+/// Mencatat satu transaksi ke `path`.
+fn jalankan_tambah(teks: &str, path: &str) {
+    match tambah(teks, path) {
+        Ok(Some(t)) => {
+            let jenis = match t.jenis {
+                Jenis::Pemasukan => "pemasukan",
+                Jenis::Pengeluaran => "pengeluaran",
+            };
+            println!(
+                "Tercatat: {}  {}  ({}, {jenis})",
+                t.keterangan,
+                format_rupiah(t.jumlah),
+                t.kategori
+            );
+        }
+        Ok(None) => {
+            eprintln!("Tidak ada nominal di {teks:?}, jadi tidak dicatat.");
+            exit(1);
+        }
+        Err(e) => {
+            eprintln!("Gagal mencatat ke {path}: {e}");
+            exit(1);
+        }
+    }
+}
+
+/// Mencetak semua transaksi di `path`, dari yang terbaru.
+fn jalankan_list(path: &str) {
+    let mut daftar = match muat_atau_kosong(path) {
+        Ok(daftar) => daftar,
+        Err(e) => {
+            eprintln!("Gagal membaca {path}: {e}");
+            exit(1);
+        }
+    };
+
+    if daftar.is_empty() {
+        println!("Belum ada transaksi.");
         return;
     }
 
-    let teks = args.join(" ");
-    if teks.trim().is_empty() {
-        eprintln!("Pemakaian:");
-        eprintln!("  cargo run -- \"kopi 25rb\"");
-        eprintln!("  cargo run -- list [{FILE_BAWAAN}]");
-        exit(2);
-    }
+    urut_terbaru(&mut daftar);
+    print!("{}", tabel(&daftar));
+}
 
-    match parse(&teks) {
+/// Mencetak hasil parse tanpa menyimpannya.
+fn jalankan_coba(teks: &str) {
+    match parse(teks) {
         Some(t) => println!(
             "keterangan: {:?}, jumlah: {}, kategori: {:?}, jenis: {:?}",
             t.keterangan,
@@ -42,23 +118,44 @@ fn main() {
     }
 }
 
-/// Mencetak semua transaksi di `path`, dari yang terbaru.
-fn list(path: &str) {
-    let mut daftar = match muat(path) {
-        Ok(daftar) => daftar,
-        // File yang belum ada artinya belum ada transaksi, bukan error.
-        Err(e) if e.kind() == ErrorKind::NotFound => Vec::new(),
-        Err(e) => {
-            eprintln!("Gagal membaca {path}: {e}");
-            exit(1);
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Alur lengkap: argumen -> parse + kategori -> file JSON -> dimuat lagi.
+    #[test]
+    fn tambah_dari_argumen_sampai_tersimpan() {
+        let path =
+            std::env::temp_dir().join(format!("core-parser-tambah-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+
+        // Argumen tanpa tanda kutip juga harus terbaca sebagai satu kalimat.
+        // Kalimat tanpa nominal di tengah tidak boleh ikut tersimpan.
+        for args in [
+            &["tambah", "kopi 25rb"][..],
+            &["tambah", "halo"],
+            &["tambah", "bensin", "20rb"],
+        ] {
+            let Perintah::Tambah(teks) = baca_argumen(args) else {
+                panic!("{args:?} seharusnya perintah tambah");
+            };
+            tambah(&teks, &path).unwrap();
         }
-    };
 
-    if daftar.is_empty() {
-        println!("Belum ada transaksi.");
-        return;
+        let daftar = muat_atau_kosong(&path);
+        let _ = std::fs::remove_file(&path);
+
+        let ringkas: Vec<(String, i64, String)> = daftar
+            .unwrap()
+            .into_iter()
+            .map(|t| (t.keterangan, t.jumlah, t.kategori))
+            .collect();
+        assert_eq!(
+            ringkas,
+            [
+                ("kopi".to_string(), 25_000, "makanan".to_string()),
+                ("bensin".to_string(), 20_000, "transport".to_string()),
+            ]
+        );
     }
-
-    urut_terbaru(&mut daftar);
-    print!("{}", tabel(&daftar));
 }
