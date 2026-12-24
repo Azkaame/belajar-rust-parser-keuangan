@@ -29,6 +29,7 @@ mod tests {
     fn format_rupiah_dengan_pemisah_ribuan() {
         assert_eq!(format_rupiah(0), "Rp0");
         assert_eq!(format_rupiah(500), "Rp500");
+        assert_eq!(format_rupiah(999), "Rp999");
         assert_eq!(format_rupiah(25_000), "Rp25.000");
         assert_eq!(format_rupiah(1_500_000), "Rp1.500.000");
         assert_eq!(format_rupiah(-5_000), "-Rp5.000");
