@@ -4,7 +4,9 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use crate::{Transaksi, parse};
+use chrono::NaiveDate;
+
+use crate::{Transaksi, parse_pada};
 
 /// Menyimpan semua transaksi ke `path` sebagai JSON yang mudah dibaca.
 ///
@@ -30,13 +32,17 @@ pub fn muat_atau_kosong(path: impl AsRef<Path>) -> io::Result<Vec<Transaksi>> {
     }
 }
 
-/// Mem-parse `teks` (termasuk menebak kategori), lalu menambahkannya ke file
-/// JSON di `path`. File dibuat kalau belum ada.
+/// Mem-parse `teks` (termasuk kategori dan tanggal, dihitung dari `hari_ini`),
+/// lalu menambahkannya ke file JSON di `path`. File dibuat kalau belum ada.
 ///
 /// Mengembalikan `Ok(None)` tanpa menyentuh file kalau teks tidak berisi
 /// nominal. Kalau isi file rusak, hasilnya error dan file tidak ditimpa.
-pub fn tambah(teks: &str, path: impl AsRef<Path>) -> io::Result<Option<Transaksi>> {
-    let Some(transaksi) = parse(teks) else {
+pub fn tambah(
+    teks: &str,
+    hari_ini: NaiveDate,
+    path: impl AsRef<Path>,
+) -> io::Result<Option<Transaksi>> {
+    let Some(transaksi) = parse_pada(teks, hari_ini) else {
         return Ok(None);
     };
     let mut daftar = muat_atau_kosong(&path)?;
