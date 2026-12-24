@@ -2,12 +2,14 @@ mod kategori;
 mod laporan;
 mod penyimpanan;
 mod rupiah;
+mod tanggal;
 mod transaksi;
 
 pub use kategori::tebak_kategori;
 pub use laporan::{tabel, total_bulan, urut_terbaru};
 pub use penyimpanan::{muat, muat_atau_kosong, simpan, tambah};
 pub use rupiah::format_rupiah;
+pub use tanggal::parse_pada;
 pub use transaksi::{Jenis, Transaksi};
 
 /// Angka polos (tanpa Rp, akhiran, atau pemisah ribuan) di bawah batas ini
@@ -19,7 +21,8 @@ const KETERANGAN_DEFAULT: &str = "lainnya";
 
 /// Mengubah teks bebas seperti "kopi 25rb" menjadi `Transaksi`.
 ///
-/// Mengembalikan `None` kalau teks tidak mengandung nominal.
+/// Mengembalikan `None` kalau teks tidak mengandung nominal. `tanggal` selalu
+/// kosong; pakai [`parse_pada`] untuk mengisinya.
 pub fn parse(teks: &str) -> Option<Transaksi> {
     // Gabungkan akhiran yang terpisah spasi dengan angka sebelumnya,
     // supaya "kopi 25 rb" dibaca sama seperti "kopi 25rb".
@@ -74,8 +77,8 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
         keterangan = KETERANGAN_DEFAULT.to_string();
     }
 
-    // Parser belum bisa membaca tanggal atau pemasukan,
-    // jadi untuk sekarang semuanya dianggap pengeluaran.
+    // Parser belum bisa membaca pemasukan, jadi untuk sekarang semuanya
+    // dianggap pengeluaran.
     let mut transaksi = Transaksi::pengeluaran(&keterangan, nominal);
     transaksi.kategori = tebak_kategori(&keterangan);
     Some(transaksi)
