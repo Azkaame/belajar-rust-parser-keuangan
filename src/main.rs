@@ -6,7 +6,10 @@
 
 use std::process::exit;
 
-use core_parser::{Jenis, format_rupiah, muat_atau_kosong, parse, tabel, tambah, urut_terbaru};
+use chrono::{Local, NaiveDate};
+use core_parser::{
+    Jenis, format_rupiah, muat_atau_kosong, parse_pada, tabel, tambah, urut_terbaru,
+};
 
 /// File transaksi kalau tidak ada path lain.
 const FILE_BAWAAN: &str = "transaksi.json";
@@ -38,6 +41,11 @@ fn baca_argumen(args: &[&str]) -> Perintah {
     perintah(teks)
 }
 
+/// Tanggal hari ini menurut jam dan zona waktu komputer.
+fn hari_ini() -> NaiveDate {
+    Local::now().date_naive()
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -58,14 +66,15 @@ fn main() {
 
 /// Mencatat satu transaksi ke `path`.
 fn jalankan_tambah(teks: &str, path: &str) {
-    match tambah(teks, path) {
+    match tambah(teks, hari_ini(), path) {
         Ok(Some(t)) => {
             let jenis = match t.jenis {
                 Jenis::Pemasukan => "pemasukan",
                 Jenis::Pengeluaran => "pengeluaran",
             };
             println!(
-                "Tercatat: {}  {}  ({}, {jenis})",
+                "Tercatat: {}  {}  {}  ({}, {jenis})",
+                t.tanggal.as_deref().unwrap_or("-"),
                 t.keterangan,
                 format_rupiah(t.jumlah),
                 t.kategori
@@ -103,11 +112,12 @@ fn jalankan_list(path: &str) {
 
 /// Mencetak hasil parse tanpa menyimpannya.
 fn jalankan_coba(teks: &str) {
-    match parse(teks) {
+    match parse_pada(teks, hari_ini()) {
         Some(t) => println!(
-            "keterangan: {:?}, jumlah: {}, kategori: {:?}, jenis: {:?}",
+            "keterangan: {:?}, jumlah: {}, tanggal: {}, kategori: {:?}, jenis: {:?}",
             t.keterangan,
             format_rupiah(t.jumlah),
+            t.tanggal.as_deref().unwrap_or("-"),
             t.kategori,
             t.jenis
         ),
@@ -128,33 +138,44 @@ mod tests {
         let path =
             std::env::temp_dir().join(format!("core-parser-tambah-{}.json", std::process::id()));
         let _ = std::fs::remove_file(&path);
+        let hari_ini = NaiveDate::from_ymd_opt(2026, 12, 15).unwrap();
 
         // Argumen tanpa tanda kutip juga harus terbaca sebagai satu kalimat.
         // Kalimat tanpa nominal di tengah tidak boleh ikut tersimpan.
         for args in [
             &["tambah", "kopi 25rb"][..],
             &["tambah", "halo"],
-            &["tambah", "bensin", "20rb"],
+            &["tambah", "bensin", "20rb", "kemarin"],
         ] {
             let Perintah::Tambah(teks) = baca_argumen(args) else {
                 panic!("{args:?} seharusnya perintah tambah");
             };
-            tambah(&teks, &path).unwrap();
+            tambah(&teks, hari_ini, &path).unwrap();
         }
 
         let daftar = muat_atau_kosong(&path);
         let _ = std::fs::remove_file(&path);
 
-        let ringkas: Vec<(String, i64, String)> = daftar
+        let ringkas: Vec<(String, i64, String, Option<String>)> = daftar
             .unwrap()
             .into_iter()
-            .map(|t| (t.keterangan, t.jumlah, t.kategori))
+            .map(|t| (t.keterangan, t.jumlah, t.kategori, t.tanggal))
             .collect();
         assert_eq!(
             ringkas,
             [
-                ("kopi".to_string(), 25_000, "makanan".to_string()),
-                ("bensin".to_string(), 20_000, "transport".to_string()),
+                (
+                    "kopi".to_string(),
+                    25_000,
+                    "makanan".to_string(),
+                    Some("2026-12-15".to_string())
+                ),
+                (
+                    "bensin".to_string(),
+                    20_000,
+                    "transport".to_string(),
+                    Some("2026-12-14".to_string())
+                ),
             ]
         );
     }
