@@ -1,7 +1,83 @@
 # Belajar Rust: Parser Transaksi Keuangan
 
-Library Rust kecil untuk mengubah teks bebas menjadi transaksi keuangan.
-Dibuat sebagai proyek belajar Rust. Crate eksternal hanya `serde` dan `serde_json`, untuk menyimpan transaksi sebagai JSON.
+Catat pengeluaran dari terminal dengan kalimat biasa, misalnya `kopi 25rb kemarin`.
+Jumlah, kategori, dan tanggalnya dibaca otomatis, lalu disimpan sebagai JSON.
+Dibuat sebagai proyek belajar Rust.
+
+## Install
+
+Butuh [Rust](https://rustup.rs) versi stable terbaru.
+
+```bash
+git clone https://github.com/Azkaame/belajar-rust-parser-keuangan.git
+cd belajar-rust-parser-keuangan
+cargo install --path .
+```
+
+Setelah itu perintah `core-parser` bisa dipakai dari folder mana saja.
+Tanpa install juga bisa: ganti `core-parser` dengan `cargo run --` di dalam folder proyek.
+
+## Cara pakai CLI
+
+### Mencatat: `tambah`
+
+```console
+$ core-parser tambah "kopi 25rb"
+Tercatat: 2026-12-25  kopi  Rp25.000  (makanan, pengeluaran)
+
+$ core-parser tambah "bensin 20rb kemarin"
+Tercatat: 2026-12-24  bensin  Rp20.000  (transport, pengeluaran)
+
+$ core-parser tambah "listrik Rp150.000 kemarin lusa"
+Tercatat: 2026-12-23  listrik  Rp150.000  (tagihan, pengeluaran)
+```
+
+Tanpa kata waktu, tanggalnya hari ini. Kalimat tanpa nominal tidak dicatat:
+
+```console
+$ core-parser tambah "makan siang"
+Tidak ada nominal di "makan siang", jadi tidak dicatat.
+```
+
+### Melihat: `list`
+
+Menampilkan semua transaksi, dari yang terbaru:
+
+```console
+$ core-parser list
+2026-12-25  kopi      Rp25.000  makanan
+2026-12-24  bensin    Rp20.000  transport
+2026-12-23  listrik  Rp150.000  tagihan
+```
+
+Untuk membaca file lain: `core-parser list lama.json`.
+
+### Mencoba tanpa menyimpan
+
+```console
+$ core-parser "kopi 25rb"
+keterangan: "kopi", jumlah: Rp25.000, tanggal: 2026-12-25, kategori: "makanan", jenis: Pengeluaran
+```
+
+### File `transaksi.json`
+
+Dibuat di folder tempat perintah dijalankan, jadi pakai folder yang sama setiap kali mencatat.
+
+| Kolom | Arti | Contoh |
+|---|---|---|
+| `tanggal` | Tanggal transaksi (`YYYY-MM-DD`), atau `null` kalau tidak diketahui | `"2026-12-25"` |
+| `jumlah` | Nominal dalam rupiah, tanpa titik | `25000` |
+| `kategori` | `makanan`, `transport`, `tagihan`, atau `lainnya` | `"makanan"` |
+| `keterangan` | Sisa kalimat tanpa nominal dan kata waktu | `"kopi"` |
+| `jenis` | `"Pengeluaran"` atau `"Pemasukan"` | `"Pengeluaran"` |
+
+### Yang belum bisa
+
+- Pemasukan masih tercatat sebagai pengeluaran, misalnya `terima gaji 5jt` ([#22](https://github.com/Azkaame/belajar-rust-parser-keuangan/issues/22)).
+- Angka jumlah barang bisa terbaca sebagai harga, misalnya `beli 150 lembar 45000`. Tulis harganya sebagai `45rb` atau `45.000` ([#16](https://github.com/Azkaame/belajar-rust-parser-keuangan/issues/16)).
+- Satu kalimat hanya untuk satu transaksi ([#24](https://github.com/Azkaame/belajar-rust-parser-keuangan/issues/24)).
+
+## Dipakai sebagai library
 
 ```rust
 use core_parser::{parse, Jenis};
@@ -11,6 +87,10 @@ assert_eq!(t.keterangan, "kopi");
 assert_eq!(t.jumlah, 25_000);
 assert_eq!(t.jenis, Jenis::Pengeluaran);
 ```
+
+`parse` tidak mengisi tanggal. Untuk itu, pakai `parse_pada(teks, hari_ini)`.
+
+Crate eksternal: `serde` dan `serde_json` (menyimpan JSON), serta `chrono` (tanggal).
 
 ## Format yang didukung
 
@@ -30,7 +110,7 @@ assert_eq!(t.jenis, Jenis::Pengeluaran);
 
 Akhiran yang dikenali: `k`, `rb`, `ribu` (×1.000) serta `jt`, `juta` (×1.000.000).
 
-## Cara menjalankan
+## Pengembangan
 
 ```bash
 # Jalankan semua unit test
@@ -38,9 +118,6 @@ cargo test
 
 # Coba parser secara interaktif
 cargo run --example coba
-
-# Coba satu kalimat langsung dari terminal
-cargo run -- "kopi 25rb"
 ```
 
 ## Konsep Rust yang dipelajari
@@ -57,11 +134,12 @@ cargo run -- "kopi 25rb"
 
 ```
 src/lib.rs         # fn parse dan unit test
-src/main.rs        # CLI: cargo run -- "kopi 25rb"
+src/main.rs        # CLI: tambah dan list
 src/transaksi.rs   # struct Transaksi dan enum Jenis
 src/kategori.rs    # fn tebak_kategori
-src/laporan.rs     # fn total_bulan
-src/penyimpanan.rs # fn simpan dan fn muat (file JSON)
+src/laporan.rs     # fn total_bulan, urut_terbaru, dan tabel
+src/penyimpanan.rs # fn simpan, muat, dan tambah (file JSON)
 src/rupiah.rs      # fn format_rupiah
+src/tanggal.rs     # fn parse_pada ("kemarin", "hari ini")
 examples/coba.rs   # program interaktif untuk mencoba parser
 ```
