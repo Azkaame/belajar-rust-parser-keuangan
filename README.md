@@ -32,6 +32,13 @@ $ core-parser tambah "listrik Rp150.000 kemarin lusa"
 Tercatat: 2026-12-23  listrik  Rp150.000  (tagihan, pengeluaran)
 ```
 
+Pemasukan dikenali dari kata seperti `gaji`, `terima`, `dapat`, atau `transfer dari`, dan di `list` jumlahnya diawali `+`:
+
+```console
+$ core-parser tambah "terima gaji 5jt"
+Tercatat: 2026-12-25  terima gaji  Rp5.000.000  (lainnya, pemasukan)
+```
+
 Tanpa kata waktu, tanggalnya hari ini. Kalimat tanpa nominal tidak dicatat:
 
 ```console
@@ -84,8 +91,6 @@ Dibuat di folder tempat perintah dijalankan, jadi pakai folder yang sama setiap 
 
 ### Yang belum bisa
 
-- Pemasukan masih tercatat sebagai pengeluaran, misalnya `terima gaji 5jt` ([#22](https://github.com/Azkaame/belajar-rust-parser-keuangan/issues/22)).
-- Angka jumlah barang bisa terbaca sebagai harga, misalnya `beli 150 lembar 45000`. Tulis harganya sebagai `45rb` atau `45.000` ([#16](https://github.com/Azkaame/belajar-rust-parser-keuangan/issues/16)).
 - Satu kalimat hanya untuk satu transaksi ([#24](https://github.com/Azkaame/belajar-rust-parser-keuangan/issues/24)).
 
 ## Dipakai sebagai library
@@ -115,6 +120,7 @@ Crate eksternal: `serde` dan `serde_json` (menyimpan JSON), serta `chrono` (tang
 | `pulsa Rp 50.000` / `Rp.50.000 pulsa` | pulsa | 50.000 |
 | `listrik Rp150.000,50` | listrik | 150.000 (sen dibuang) |
 | `beli 2 kopi 50rb` / `beli 2 kopi 50.000` | beli 2 kopi | 50.000 |
+| `beli 150 lembar 45000` | beli 150 lembar | 45.000 |
 | `parkir 5000` | parkir | 5.000 |
 | `25rb` / `Rp25.000` | lainnya | 25.000 |
 | `makan siang` / `makan 2 orang` | (tidak ada nominal, hasilnya `None`) | |
@@ -147,6 +153,7 @@ cargo run --example coba
 src/lib.rs         # fn parse dan unit test
 src/main.rs        # CLI: tambah, list, dan hapus
 src/transaksi.rs   # struct Transaksi dan enum Jenis
+src/jenis.rs       # fn tebak_jenis (pemasukan / pengeluaran)
 src/kategori.rs    # fn tebak_kategori
 src/laporan.rs     # fn total_bulan, urut_terbaru, dan tabel
 src/penyimpanan.rs # fn simpan, muat, tambah, dan hapus (file JSON)
