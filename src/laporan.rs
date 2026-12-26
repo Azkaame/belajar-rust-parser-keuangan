@@ -58,7 +58,14 @@ pub fn tabel(daftar: &[Transaksi]) -> String {
         .iter()
         .map(|t| t.tanggal.as_deref().unwrap_or("-"))
         .collect();
-    let jumlah: Vec<String> = daftar.iter().map(|t| format_rupiah(t.jumlah)).collect();
+    // Pemasukan diberi "+" supaya terbedakan dari pengeluaran.
+    let jumlah: Vec<String> = daftar
+        .iter()
+        .map(|t| match t.jenis {
+            Jenis::Pemasukan => format!("+{}", format_rupiah(t.jumlah)),
+            Jenis::Pengeluaran => format_rupiah(t.jumlah),
+        })
+        .collect();
 
     // Lebar kolom dihitung dalam karakter, bukan byte, supaya huruf seperti
     // "é" tidak membuat kolom bergeser.
@@ -147,6 +154,16 @@ mod tests {
             tabel(&daftar),
             "1  2026-12-07  bensin        Rp20.000  transport\n\
              2  -           kopi susu  Rp1.500.000  makanan\n"
+        );
+    }
+
+    #[test]
+    fn tabel_menandai_pemasukan() {
+        let mut gaji = catat("gaji", 5_000_000, Some("2026-12-25"), "lainnya");
+        gaji.jenis = Jenis::Pemasukan;
+        assert_eq!(
+            tabel(&[gaji]),
+            "1  2026-12-25  gaji  +Rp5.000.000  lainnya\n"
         );
     }
 
