@@ -1,3 +1,4 @@
+mod jenis;
 mod kategori;
 mod laporan;
 mod penyimpanan;
@@ -5,6 +6,7 @@ mod rupiah;
 mod tanggal;
 mod transaksi;
 
+pub use jenis::tebak_jenis;
 pub use kategori::tebak_kategori;
 pub use laporan::{tabel, total_bulan, urut_terbaru};
 pub use penyimpanan::{hapus, muat, muat_atau_kosong, simpan, tambah};
@@ -15,6 +17,16 @@ pub use transaksi::{Jenis, Transaksi};
 /// Angka polos (tanpa Rp, akhiran, atau pemisah ribuan) di bawah batas ini
 /// dianggap jumlah, bukan nominal.
 const BATAS_ANGKA_POLOS: i64 = 100;
+
+/// Kata satuan. Angka tanpa tanda uang di depannya adalah jumlah barang,
+/// misalnya "150 lembar", jadi tidak dibaca sebagai nominal.
+///
+/// "jam" dan "hari" sengaja tidak ada, karena "parkir 5000 jam 8" dan
+/// "parkir 5000 hari senin" menyebut waktu, bukan jumlah.
+const SATUAN: &[&str] = &[
+    "lembar", "pcs", "buah", "biji", "porsi", "bungkus", "botol", "gram", "gr", "kg", "ml",
+    "liter", "meter", "km", "orang",
+];
 
 /// Keterangan yang dipakai kalau teks hanya berisi nominal, misalnya "25rb".
 const KETERANGAN_DEFAULT: &str = "lainnya";
@@ -53,6 +65,10 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
             if !bertanda && nilai < BATAS_ANGKA_POLOS {
                 return None;
             }
+            // "beli 150 lembar 45000": 150 adalah jumlah barang.
+            if !bertanda && kata_kata.get(i + 1).is_some_and(|kata| adalah_satuan(kata)) {
+                return None;
+            }
             Some((i, nilai, bertanda))
         })
         .collect();
@@ -77,10 +93,9 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
         keterangan = KETERANGAN_DEFAULT.to_string();
     }
 
-    // Parser belum bisa membaca pemasukan, jadi untuk sekarang semuanya
-    // dianggap pengeluaran.
     let mut transaksi = Transaksi::pengeluaran(&keterangan, nominal);
     transaksi.kategori = tebak_kategori(&keterangan);
+    transaksi.jenis = tebak_jenis(&keterangan);
     Some(transaksi)
 }
 
@@ -88,6 +103,11 @@ pub fn parse(teks: &str) -> Option<Transaksi> {
 fn adalah_rp(kata: &str) -> bool {
     let kata = kata.to_lowercase();
     kata.trim_end_matches(['.', ':']) == "rp"
+}
+
+/// Apakah kata ini satuan seperti "lembar" atau "kg"?
+fn adalah_satuan(kata: &str) -> bool {
+    SATUAN.contains(&buang_tanda_baca_akhir(&kata.to_lowercase()))
 }
 
 /// Membuang tanda baca di ujung kata, misalnya "25rb." -> "25rb".
@@ -243,7 +263,7 @@ mod tests {
     fn akhiran_terpisah_spasi() {
         assert_eq!(parse("kopi 25 rb"), transaksi("kopi", 25_000));
         assert_eq!(parse("makan 30 ribu"), transaksi("makan", 30_000));
-        assert_eq!(parse("gaji 5 jt"), transaksi("gaji", 5_000_000));
+        assert_eq!(parse("laptop 5 jt"), transaksi("laptop", 5_000_000));
     }
 
     #[test]
@@ -275,6 +295,39 @@ mod tests {
         );
         // Kalau memakai Rp, angka kecil tetap dianggap uang.
         assert_eq!(parse("tip Rp 50"), transaksi("tip", 50));
+    }
+
+    #[test]
+    fn angka_sebelum_satuan_bukan_nominal() {
+        assert_eq!(
+            parse("beli 150 lembar 45000"),
+            transaksi("beli 150 lembar", 45_000)
+        );
+        assert_eq!(
+            parse("gula 500 Gram, 9000"),
+            transaksi("gula 500 Gram,", 9_000)
+        );
+        assert_eq!(parse("parkir 2000 2 jam"), transaksi("parkir 2 jam", 2_000));
+        assert_eq!(parse("beli 150 lembar"), None);
+        // Yang jelas uang tetap terbaca walaupun diikuti satuan.
+        assert_eq!(parse("kain 50rb meter"), transaksi("kain meter", 50_000));
+    }
+
+    #[test]
+    fn angka_sebelum_kata_waktu_tetap_nominal() {
+        assert_eq!(parse("parkir 5000 jam 8"), transaksi("parkir jam 8", 5_000));
+        assert_eq!(
+            parse("parkir 5000 hari senin"),
+            transaksi("parkir hari senin", 5_000)
+        );
+    }
+
+    #[test]
+    fn gaji_jadi_pemasukan() {
+        let gaji = parse("terima gaji 5jt").unwrap();
+        assert_eq!(gaji.jumlah, 5_000_000);
+        assert_eq!(gaji.jenis, Jenis::Pemasukan);
+        assert_eq!(parse("kopi 25rb").unwrap().jenis, Jenis::Pengeluaran);
     }
 
     #[test]
