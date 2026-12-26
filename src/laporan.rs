@@ -33,16 +33,26 @@ pub fn total_bulan(daftar: &[Transaksi]) -> Vec<(String, i64)> {
 /// Tanggal terbaru di atas, transaksi tanpa tanggal di paling bawah. Kalau
 /// tanggalnya sama, yang dicatat paling akhir tampil duluan.
 pub fn urut_terbaru(daftar: &mut [Transaksi]) {
-    // Dibalik dulu supaya yang terakhir dicatat ada di depan. sort_by stabil,
-    // jadi urutan itu tetap terjaga untuk tanggal yang sama.
-    daftar.reverse();
+    let urut: Vec<Transaksi> = posisi_terbaru(daftar)
+        .into_iter()
+        .map(|i| daftar[i].clone())
+        .collect();
+    daftar.clone_from_slice(&urut);
+}
+
+/// Posisi asli tiap transaksi, dalam urutan [`urut_terbaru`].
+pub(crate) fn posisi_terbaru(daftar: &[Transaksi]) -> Vec<usize> {
+    // Mulai dari yang terakhir dicatat. sort_by stabil, jadi urutan itu tetap
+    // terjaga untuk tanggal yang sama.
+    let mut posisi: Vec<usize> = (0..daftar.len()).rev().collect();
     // Untuk Option, None < Some(_), jadi urutan menurun menaruh None di bawah.
-    daftar.sort_by(|a, b| b.tanggal.cmp(&a.tanggal));
+    posisi.sort_by(|&a, &b| daftar[b].tanggal.cmp(&daftar[a].tanggal));
+    posisi
 }
 
 /// Membuat tabel teks, satu baris per transaksi, dengan kolom yang rata.
 ///
-/// Kolom: tanggal (atau "-"), keterangan, jumlah (rata kanan), kategori.
+/// Kolom: nomor (dari 1, rata kanan), tanggal (atau "-"), keterangan, jumlah (rata kanan), kategori.
 pub fn tabel(daftar: &[Transaksi]) -> String {
     let tanggal: Vec<&str> = daftar
         .iter()
@@ -58,10 +68,13 @@ pub fn tabel(daftar: &[Transaksi]) -> String {
     let w_ket = lebar(&mut daftar.iter().map(|t| t.keterangan.as_str()));
     let w_jml = lebar(&mut jumlah.iter().map(String::as_str));
 
+    let w_no = daftar.len().to_string().len();
+
     let mut hasil = String::new();
-    for ((t, tgl), jml) in daftar.iter().zip(&tanggal).zip(&jumlah) {
+    for (i, ((t, tgl), jml)) in daftar.iter().zip(&tanggal).zip(&jumlah).enumerate() {
         let baris = format!(
-            "{tgl:<w_tgl$}  {ket:<w_ket$}  {jml:>w_jml$}  {kat}",
+            "{no:>w_no$}  {tgl:<w_tgl$}  {ket:<w_ket$}  {jml:>w_jml$}  {kat}",
+            no = i + 1,
             ket = t.keterangan,
             kat = t.kategori
         );
@@ -132,8 +145,8 @@ mod tests {
 
         assert_eq!(
             tabel(&daftar),
-            "2026-12-07  bensin        Rp20.000  transport\n\
-             -           kopi susu  Rp1.500.000  makanan\n"
+            "1  2026-12-07  bensin        Rp20.000  transport\n\
+             2  -           kopi susu  Rp1.500.000  makanan\n"
         );
     }
 

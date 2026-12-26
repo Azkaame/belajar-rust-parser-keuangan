@@ -45,12 +45,23 @@ Menampilkan semua transaksi, dari yang terbaru:
 
 ```console
 $ core-parser list
-2026-12-25  kopi      Rp25.000  makanan
-2026-12-24  bensin    Rp20.000  transport
-2026-12-23  listrik  Rp150.000  tagihan
+1  2026-12-25  kopi      Rp25.000  makanan
+2  2026-12-24  bensin    Rp20.000  transport
+3  2026-12-23  listrik  Rp150.000  tagihan
 ```
 
 Untuk membaca file lain: `core-parser list lama.json`.
+
+### Menghapus: `hapus`
+
+Pakai nomor dari `list`:
+
+```console
+$ core-parser hapus 2
+Dihapus: 2026-12-24  bensin  Rp20.000
+```
+
+Setelah menghapus, nomor transaksi di bawahnya bergeser. Jalankan `list` lagi sebelum menghapus yang berikutnya.
 
 ### Mencoba tanpa menyimpan
 
@@ -134,11 +145,11 @@ cargo run --example coba
 
 ```
 src/lib.rs         # fn parse dan unit test
-src/main.rs        # CLI: tambah dan list
+src/main.rs        # CLI: tambah, list, dan hapus
 src/transaksi.rs   # struct Transaksi dan enum Jenis
 src/kategori.rs    # fn tebak_kategori
 src/laporan.rs     # fn total_bulan, urut_terbaru, dan tabel
-src/penyimpanan.rs # fn simpan, muat, dan tambah (file JSON)
+src/penyimpanan.rs # fn simpan, muat, tambah, dan hapus (file JSON)
 src/rupiah.rs      # fn format_rupiah
 src/tanggal.rs     # fn parse_pada ("kemarin", "hari ini")
 examples/coba.rs   # program interaktif untuk mencoba parser
