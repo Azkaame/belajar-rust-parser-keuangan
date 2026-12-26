@@ -1,14 +1,15 @@
-//! Mencatat dan melihat transaksi dari terminal:
+//! Mencatat, melihat, dan menghapus transaksi dari terminal:
 //!
 //! - `cargo run -- tambah "kopi 25rb"` mencatat transaksi ke `transaksi.json`.
 //! - `cargo run -- list [file.json]` menampilkan semua transaksi, terbaru dulu.
+//! - `cargo run -- hapus <nomor>` menghapus transaksi dengan nomor dari `list`.
 //! - `cargo run -- "kopi 25rb"` hanya membaca kalimat, tanpa menyimpan.
 
 use std::process::exit;
 
 use chrono::{Local, NaiveDate};
 use core_parser::{
-    Jenis, format_rupiah, muat_atau_kosong, parse_pada, tabel, tambah, urut_terbaru,
+    Jenis, format_rupiah, hapus, muat_atau_kosong, parse_pada, tabel, tambah, urut_terbaru,
 };
 
 /// File transaksi kalau tidak ada path lain.
@@ -21,6 +22,8 @@ enum Perintah {
     Tambah(String),
     /// Menampilkan isi file ini.
     List(String),
+    /// Menghapus transaksi dengan nomor ini.
+    Hapus(usize),
     /// Membaca teks ini tanpa menyimpan.
     Coba(String),
     /// Argumen kosong atau kurang.
@@ -32,6 +35,10 @@ fn baca_argumen(args: &[&str]) -> Perintah {
     let (perintah, teks): (fn(String) -> Perintah, String) = match args {
         ["list"] => return Perintah::List(FILE_BAWAAN.to_string()),
         ["list", path, ..] => return Perintah::List(path.to_string()),
+        ["hapus", nomor] => {
+            return nomor.parse().map_or(Perintah::Bantuan, Perintah::Hapus);
+        }
+        ["hapus", ..] => return Perintah::Bantuan,
         ["tambah", sisa @ ..] => (Perintah::Tambah, sisa.join(" ")),
         _ => (Perintah::Coba, args.join(" ")),
     };
@@ -53,11 +60,13 @@ fn main() {
     match baca_argumen(&args) {
         Perintah::Tambah(teks) => jalankan_tambah(&teks, FILE_BAWAAN),
         Perintah::List(path) => jalankan_list(&path),
+        Perintah::Hapus(nomor) => jalankan_hapus(nomor, FILE_BAWAAN),
         Perintah::Coba(teks) => jalankan_coba(&teks),
         Perintah::Bantuan => {
             eprintln!("Pemakaian:");
             eprintln!("  cargo run -- tambah \"kopi 25rb\"");
             eprintln!("  cargo run -- list [{FILE_BAWAAN}]");
+            eprintln!("  cargo run -- hapus <nomor dari list>");
             eprintln!("  cargo run -- \"kopi 25rb\"");
             exit(2);
         }
@@ -86,6 +95,26 @@ fn jalankan_tambah(teks: &str, path: &str) {
         }
         Err(e) => {
             eprintln!("Gagal mencatat ke {path}: {e}");
+            exit(1);
+        }
+    }
+}
+
+/// Menghapus transaksi nomor `nomor` dari `path`.
+fn jalankan_hapus(nomor: usize, path: &str) {
+    match hapus(nomor, path) {
+        Ok(Some(t)) => println!(
+            "Dihapus: {}  {}  {}",
+            t.tanggal.as_deref().unwrap_or("-"),
+            t.keterangan,
+            format_rupiah(t.jumlah)
+        ),
+        Ok(None) => {
+            eprintln!("Tidak ada transaksi nomor {nomor}. Lihat nomornya dengan `list`.");
+            exit(1);
+        }
+        Err(e) => {
+            eprintln!("Gagal menghapus dari {path}: {e}");
             exit(1);
         }
     }
@@ -131,6 +160,19 @@ fn jalankan_coba(teks: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hapus_butuh_tepat_satu_nomor() {
+        assert_eq!(baca_argumen(&["hapus", "2"]), Perintah::Hapus(2));
+        for args in [
+            &["hapus"][..],
+            &["hapus", "kopi"],
+            &["hapus", "-1"],
+            &["hapus", "1", "2"],
+        ] {
+            assert_eq!(baca_argumen(args), Perintah::Bantuan, "{args:?}");
+        }
+    }
 
     /// Alur lengkap: argumen -> parse + kategori -> file JSON -> dimuat lagi.
     #[test]
