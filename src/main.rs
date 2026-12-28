@@ -1,7 +1,8 @@
-//! Mencatat, melihat, dan menghapus transaksi dari terminal:
+//! Mencatat, melihat, menjumlahkan, dan menghapus transaksi dari terminal:
 //!
 //! - `cargo run -- tambah "kopi 25rb"` mencatat transaksi ke `transaksi.json`.
 //! - `cargo run -- list [file.json]` menampilkan semua transaksi, terbaru dulu.
+//! - `cargo run -- total [file.json]` menampilkan total pengeluaran per bulan.
 //! - `cargo run -- hapus <nomor>` menghapus transaksi dengan nomor dari `list`.
 //! - `cargo run -- "kopi 25rb"` hanya membaca kalimat, tanpa menyimpan.
 
@@ -9,7 +10,8 @@ use std::process::exit;
 
 use chrono::{Local, NaiveDate};
 use core_parser::{
-    Jenis, format_rupiah, hapus, muat_atau_kosong, parse_pada, tabel, tambah, urut_terbaru,
+    Jenis, Transaksi, format_rupiah, hapus, muat_atau_kosong, parse_pada, tabel, tabel_total,
+    tambah, total_bulan, urut_terbaru,
 };
 
 /// File transaksi kalau tidak ada path lain.
@@ -22,6 +24,8 @@ enum Perintah {
     Tambah(String),
     /// Menampilkan isi file ini.
     List(String),
+    /// Menampilkan total per bulan dari file ini.
+    Total(String),
     /// Menghapus transaksi dengan nomor ini.
     Hapus(usize),
     /// Membaca teks ini tanpa menyimpan.
@@ -35,6 +39,9 @@ fn baca_argumen(args: &[&str]) -> Perintah {
     let (perintah, teks): (fn(String) -> Perintah, String) = match args {
         ["list"] => return Perintah::List(FILE_BAWAAN.to_string()),
         ["list", path, ..] => return Perintah::List(path.to_string()),
+        ["total"] => return Perintah::Total(FILE_BAWAAN.to_string()),
+        // Tanpa syarat ".json", "total 50rb" akan dikira nama file.
+        ["total", path] if path.ends_with(".json") => return Perintah::Total(path.to_string()),
         ["hapus", nomor] => {
             return nomor.parse().map_or(Perintah::Bantuan, Perintah::Hapus);
         }
@@ -60,12 +67,14 @@ fn main() {
     match baca_argumen(&args) {
         Perintah::Tambah(teks) => jalankan_tambah(&teks, FILE_BAWAAN),
         Perintah::List(path) => jalankan_list(&path),
+        Perintah::Total(path) => jalankan_total(&path),
         Perintah::Hapus(nomor) => jalankan_hapus(nomor, FILE_BAWAAN),
         Perintah::Coba(teks) => jalankan_coba(&teks),
         Perintah::Bantuan => {
             eprintln!("Pemakaian:");
             eprintln!("  cargo run -- tambah \"kopi 25rb\"");
             eprintln!("  cargo run -- list [{FILE_BAWAAN}]");
+            eprintln!("  cargo run -- total [{FILE_BAWAAN}]");
             eprintln!("  cargo run -- hapus <nomor dari list>");
             eprintln!("  cargo run -- \"kopi 25rb\"");
             exit(2);
@@ -120,15 +129,35 @@ fn jalankan_hapus(nomor: usize, path: &str) {
     }
 }
 
+/// Memuat transaksi dari `path`, atau keluar dengan pesan error kalau gagal.
+fn muat_atau_keluar(path: &str) -> Vec<Transaksi> {
+    muat_atau_kosong(path).unwrap_or_else(|e| {
+        eprintln!("Gagal membaca {path}: {e}");
+        exit(1);
+    })
+}
+
+/// Mencetak total pengeluaran per bulan dari `path`.
+fn jalankan_total(path: &str) {
+    let daftar = muat_atau_keluar(path);
+    let total = total_bulan(&daftar);
+    if total.is_empty() {
+        println!("Belum ada pengeluaran bertanggal.");
+    }
+    print!("{}", tabel_total(&total));
+
+    let tanpa_tanggal = daftar
+        .iter()
+        .filter(|t| t.jenis == Jenis::Pengeluaran && t.tanggal.is_none())
+        .count();
+    if tanpa_tanggal > 0 {
+        eprintln!("{tanpa_tanggal} pengeluaran tanpa tanggal tidak ikut dihitung.");
+    }
+}
+
 /// Mencetak semua transaksi di `path`, dari yang terbaru.
 fn jalankan_list(path: &str) {
-    let mut daftar = match muat_atau_kosong(path) {
-        Ok(daftar) => daftar,
-        Err(e) => {
-            eprintln!("Gagal membaca {path}: {e}");
-            exit(1);
-        }
-    };
+    let mut daftar = muat_atau_keluar(path);
 
     if daftar.is_empty() {
         println!("Belum ada transaksi.");
@@ -172,6 +201,21 @@ mod tests {
         ] {
             assert_eq!(baca_argumen(args), Perintah::Bantuan, "{args:?}");
         }
+    }
+
+    #[test]
+    fn total_memakai_file_bawaan_atau_file_json() {
+        let total = |path: &str| Perintah::Total(path.to_string());
+        assert_eq!(baca_argumen(&["total"]), total("transaksi.json"));
+        assert_eq!(baca_argumen(&["total", "lama.json"]), total("lama.json"));
+        assert_eq!(
+            baca_argumen(&["total", "belanja", "50rb"]),
+            Perintah::Coba("total belanja 50rb".to_string())
+        );
+        assert_eq!(
+            baca_argumen(&["total", "50rb"]),
+            Perintah::Coba("total 50rb".to_string())
+        );
     }
 
     /// Alur lengkap: argumen -> parse + kategori -> file JSON -> dimuat lagi.

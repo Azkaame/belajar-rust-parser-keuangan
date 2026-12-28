@@ -28,6 +28,17 @@ pub fn total_bulan(daftar: &[Transaksi]) -> Vec<(String, i64)> {
         .collect()
 }
 
+/// Membuat teks dari hasil [`total_bulan`], satu baris per bulan, jumlah rata kanan.
+pub fn tabel_total(total: &[(String, i64)]) -> String {
+    let jumlah: Vec<String> = total.iter().map(|(_, n)| format_rupiah(*n)).collect();
+    let lebar = jumlah.iter().map(String::len).max().unwrap_or(0);
+    total
+        .iter()
+        .zip(&jumlah)
+        .map(|((bulan, _), jml)| format!("{bulan}  {jml:>lebar$}\n"))
+        .collect()
+}
+
 /// Mengurutkan transaksi dari yang terbaru.
 ///
 /// Tanggal terbaru di atas, transaksi tanpa tanggal di paling bawah. Kalau
@@ -164,6 +175,18 @@ mod tests {
         assert_eq!(
             tabel(&[gaji]),
             "1  2026-12-25  gaji  +Rp5.000.000  lainnya\n"
+        );
+    }
+
+    #[test]
+    fn tabel_total_jumlahnya_rata_kanan() {
+        let total = [
+            ("2026-11".to_string(), 90_000),
+            ("2026-12".to_string(), 1_386_300),
+        ];
+        assert_eq!(
+            tabel_total(&total),
+            "2026-11     Rp90.000\n2026-12  Rp1.386.300\n"
         );
     }
 

@@ -8,7 +8,7 @@ mod transaksi;
 
 pub use jenis::tebak_jenis;
 pub use kategori::tebak_kategori;
-pub use laporan::{tabel, total_bulan, urut_terbaru};
+pub use laporan::{tabel, tabel_total, total_bulan, urut_terbaru};
 pub use penyimpanan::{hapus, muat, muat_atau_kosong, simpan, tambah};
 pub use rupiah::format_rupiah;
 pub use tanggal::parse_pada;

@@ -59,6 +59,18 @@ $ core-parser list
 
 Untuk membaca file lain: `core-parser list lama.json`.
 
+### Total per bulan: `total`
+
+Menjumlahkan pengeluaran tiap bulan. Pemasukan tidak ikut dihitung:
+
+```console
+$ core-parser total
+2026-11   Rp90.000
+2026-12  Rp195.000
+```
+
+Untuk membaca file lain: `core-parser total lama.json`.
+
 ### Menghapus: `hapus`
 
 Pakai nomor dari `list`:
@@ -152,7 +164,7 @@ cargo run --example coba
 
 ```
 src/lib.rs         # fn parse dan unit test
-src/main.rs        # CLI: tambah, list, dan hapus
+src/main.rs        # CLI: tambah, list, total, dan hapus
 src/transaksi.rs   # struct Transaksi dan enum Jenis
 src/jenis.rs       # fn tebak_jenis (pemasukan / pengeluaran)
 src/kategori.rs    # fn tebak_kategori
