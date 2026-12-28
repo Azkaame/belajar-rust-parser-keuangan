@@ -110,9 +110,10 @@ fn adalah_satuan(kata: &str) -> bool {
     SATUAN.contains(&buang_tanda_baca_akhir(&kata.to_lowercase()))
 }
 
-/// Membuang tanda baca di ujung kata, misalnya "25rb." -> "25rb".
+/// Membuang tanda baca di ujung kata, misalnya "25rb." -> "25rb" dan
+/// "20.000,-" -> "20.000".
 fn buang_tanda_baca_akhir(kata: &str) -> &str {
-    kata.trim_end_matches(['.', ',', '!', '?', ';', ':'])
+    kata.trim_end_matches(['.', ',', '!', '?', ';', ':', '-'])
 }
 
 /// Pengali untuk akhiran nominal (huruf kecil), misalnya "rb" -> 1.000.
@@ -272,6 +273,13 @@ mod tests {
         assert_eq!(parse("kopi 25rb!"), transaksi("kopi", 25_000));
         assert_eq!(parse("kopi 25 rb."), transaksi("kopi", 25_000));
         assert_eq!(parse("pulsa Rp50.000,"), transaksi("pulsa", 50_000));
+    }
+
+    #[test]
+    fn harga_dengan_koma_strip() {
+        assert_eq!(parse("bensin 20.000,-"), transaksi("bensin", 20_000));
+        assert_eq!(parse("bensin Rp20.000,-"), transaksi("bensin", 20_000));
+        assert_eq!(parse("kopi 25rb - es"), transaksi("kopi - es", 25_000));
     }
 
     #[test]

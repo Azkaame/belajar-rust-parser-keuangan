@@ -121,6 +121,7 @@ Crate eksternal: `serde` dan `serde_json` (menyimpan JSON), serta `chrono` (tang
 | `listrik Rp150.000,50` | listrik | 150.000 (sen dibuang) |
 | `beli 2 kopi 50rb` / `beli 2 kopi 50.000` | beli 2 kopi | 50.000 |
 | `beli 150 lembar 45000` | beli 150 lembar | 45.000 |
+| `bensin 20.000,-` | bensin | 20.000 |
 | `parkir 5000` | parkir | 5.000 |
 | `25rb` / `Rp25.000` | lainnya | 25.000 |
 | `makan siang` / `makan 2 orang` | (tidak ada nominal, hasilnya `None`) | |
